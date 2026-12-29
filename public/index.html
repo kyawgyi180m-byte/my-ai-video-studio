@@ -2,109 +2,186 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MY AI VIDEO STUDIO</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 20px;
-      background: #101018;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-    .container {
-      max-width: 520px;
-      margin: 30px auto;
-      background: #1b1b28;
-      border: 1px solid #343449;
-      border-radius: 18px;
-      padding: 22px;
-    }
-    h1 { text-align: center; font-size: 25px; }
-    .sub {
-      text-align: center;
-      color: #aaa;
-      margin-bottom: 25px;
-    }
-    label {
-      display: block;
-      margin: 18px 0 9px;
-      font-weight: bold;
-    }
-    input, textarea, select {
-      width: 100%;
-      padding: 13px;
-      border-radius: 10px;
-      border: 1px solid #45455c;
-      background: #11111b;
-      color: white;
-    }
-    button {
-      width: 100%;
-      padding: 16px;
-      margin-top: 20px;
-      border: 0;
-      border-radius: 12px;
-      background: #875cff;
-      color: white;
-      font-size: 17px;
-      font-weight: bold;
-    }
-    button:disabled { opacity: .5; }
-    #status {
-      margin-top: 18px;
-      color: #c6b5ff;
-      text-align: center;
-      overflow-wrap: anywhere;
-    }
-    .note {
-      font-size: 12px;
-      color: #aaa;
-      line-height: 1.6;
-      margin-top: 20px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY AI VIDEO STUDIO</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;background:#101018;color:white;
+ font-family:Arial,sans-serif
+}
+main{
+ max-width:520px;margin:25px auto;background:#1c1c2a;
+ border:1px solid #39394d;border-radius:20px;padding:22px
+}
+h1{text-align:center;color:#c5aaff}
+.sub{text-align:center;color:#aaa}
+label{display:block;margin:20px 0 9px;font-weight:bold}
+input,textarea,select{
+ width:100%;padding:13px;border-radius:10px;
+ background:#11111b;color:white;border:1px solid #45455c
+}
+button{
+ width:100%;padding:16px;margin-top:20px;
+ border:0;border-radius:12px;background:#875cff;
+ color:white;font-weight:bold;font-size:16px
+}
+button:disabled{opacity:.5}
+#status{margin-top:20px;color:#d4c3ff;overflow-wrap:anywhere}
+video{width:100%;margin-top:20px;border-radius:12px}
+a{color:#c5aaff}
+.note{font-size:12px;color:#aaa;line-height:1.6}
+</style>
 </head>
 <body>
-  <main class="container">
-    <h1>✨ MY AI VIDEO STUDIO</h1>
-    <p class="sub">AI Character Replacement Studio</p>
+<main>
+<h1>✨ MY AI VIDEO STUDIO</h1>
+<p class="sub">AI Character Replacement</p>
 
-    <label>1. Upload TikTok Video</label>
-    <input id="video" type="file" accept="video/*">
+<label>1. Upload TikTok Video</label>
+<input id="video" type="file" accept="video/mp4,video/quicktime">
 
-    <label>2. Upload Your Reference Photo</label>
-    <input id="photo" type="file" accept="image/*" multiple>
+<label>2. Upload Reference Photo (1-8)</label>
+<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
 
-    <label>3. Description</label>
-    <textarea id="prompt" rows="3"
-      placeholder="Describe the character replacement..."></textarea>
+<label>3. Instructions</label>
+<textarea id="prompt" rows="4">Replace the main character in the video with the person in the reference photos. Preserve the original motion, pose, camera movement, background and scene.</textarea>
 
-    <label>Video Resolution</label>
-    <select id="resolution">
-      <option value="720p">720p</option>
-    </select>
+<label>Video Quality</label>
+<select id="resolution">
+<option value="720p">720p</option>
+<option value="480p">480p</option>
+<option value="1080p">1080p</option>
+</select>
 
-    <button id="generate">GENERATE AI VIDEO</button>
+<button id="generate" onclick="generateVideo()">
+GENERATE AI VIDEO
+</button>
 
-    <div id="status">
-      Video နှင့် ဓာတ်ပုံရွေးပြီး Generate လုပ်နိုင်ရန် စနစ်ပြင်ဆင်နေဆဲဖြစ်သည်။
-    </div>
+<div id="status">Upload video and reference photo to begin.</div>
+<div id="result"></div>
 
-    <p class="note">
-      Note: Higgsfield API နှင့် Upload Storage ချိတ်ဆက်ပြီးမှ
-      Video Generate လုပ်နိုင်ပါမည်။ Generate လုပ်သည့်အခါ
-      API အသုံးပြုခ ကျသင့်နိုင်ပါသည်။
-    </p>
-  </main>
+<p class="note">
+Your files are uploaded through temporary signed URLs.
+Generation uses your Higgsfield API balance.
+</p>
+</main>
 
-  <script>
-    document.getElementById("generate").addEventListener("click", () => {
-      document.getElementById("status").textContent =
-        "Upload နှင့် Higgsfield API ချိတ်ဆက်မှု မပြီးသေးပါ။";
+<script>
+const statusBox = document.getElementById("status");
+const resultBox = document.getElementById("result");
+const button = document.getElementById("generate");
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.detail || d.error || JSON.stringify(d));
+  return d;
+}
+
+async function uploadFile(file) {
+  const signed = await api("/api/upload-url", {
+    content_type: file.type
+  });
+
+  const uploaded = await fetch(signed.upload_url, {
+    method: "PUT",
+    headers: signed.upload_headers || {},
+    body: file
+  });
+
+  if (!uploaded.ok) throw new Error("File upload failed");
+
+  return signed.public_url;
+}
+
+async function generateVideo() {
+  const video = document.getElementById("video").files[0];
+  const photos = [...document.getElementById("photos").files];
+
+  if (!video || photos.length < 1 || photos.length > 8) {
+    statusBox.textContent = "Choose one video and 1-8 photos.";
+    return;
+  }
+
+  if (video.size > 200 * 1024 * 1024 ||
+      photos.some(p => p.size > 20 * 1024 * 1024)) {
+    statusBox.textContent = "Video limit 200MB; each photo limit 20MB.";
+    return;
+  }
+
+  button.disabled = true;
+  resultBox.innerHTML = "";
+
+  try {
+    statusBox.textContent = "Uploading video...";
+    const videoUrl = await uploadFile(video);
+
+    const imageUrls = [];
+    for (let i = 0; i < photos.length; i++) {
+      statusBox.textContent = `Uploading photo ${i+1}/${photos.length}...`;
+      imageUrls.push(await uploadFile(photos[i]));
+    }
+
+    statusBox.textContent = "Submitting AI generation...";
+
+    const job = await api("/api/generate", {
+      video_url: videoUrl,
+      image_urls: imageUrls,
+      prompt: document.getElementById("prompt").value,
+      resolution: document.getElementById("resolution").value
     });
-  </script>
+
+    if (!job.request_id) throw new Error("No request ID returned");
+
+    statusBox.textContent = "Generation started. Please wait...";
+
+    for (let i = 0; i < 120; i++) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+
+      const response = await fetch(
+        "/api/status/" + encodeURIComponent(job.request_id)
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || data.error || "Status check failed");
+      }
+
+      statusBox.textContent = "Status: " + (data.status || "processing");
+
+      if (data.status === "completed") {
+        const url = data.video?.url ||
+                    data.output?.video?.url ||
+                    data.video_url;
+
+        if (!url) throw new Error("Video completed but output URL was not found");
+
+        resultBox.innerHTML =
+          `<video controls playsinline src="${url}"></video>
+           <p><a href="${url}" target="_blank" rel="noopener">Open generated video</a></p>`;
+
+        statusBox.textContent = "Video generation completed!";
+        return;
+      }
+
+      if (["failed","nsfw","canceled"].includes(data.status)) {
+        throw new Error("Generation ended: " + data.status);
+      }
+    }
+
+    throw new Error("Still processing. Check again later.");
+  } catch (error) {
+    statusBox.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+</script>
 </body>
 </html>
