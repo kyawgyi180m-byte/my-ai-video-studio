@@ -1,47 +1,78 @@
 
 import express from "express";
-import cors from "cors";
 
 const app = express();
-
-app.use(cors());
-app.use(express.json({ limit: "10mb" }));
-app.use(express.static("public"));
-
 const PORT = process.env.PORT || 3000;
 const HF_KEY = process.env.HF_KEY;
+const API = "https://api.higgsfield.ai";
+
+app.use(express.json({ limit: "1mb" }));
+app.use(express.static("public"));
+
+async function hfRequest(path, options = {}) {
+  if (!HF_KEY) throw new Error("HF_KEY is missing");
+
+  return fetch(API + path, {
+    ...options,
+    headers: {
+      Authorization: `Key ${HF_KEY}`,
+      ...(options.headers || {})
+    }
+  });
+}
 
 app.get("/api/health", (req, res) => {
-  res.json({
-    status: "ok",
-    message: "MY AI VIDEO STUDIO backend is running"
-  });
+  res.json({ status: "ok", app: "MY AI VIDEO STUDIO" });
 });
 
-app.post("/api/generate", async (req, res) => {
+// Request a temporary upload URL
+app.post("/api/upload-url", async (req, res) => {
   try {
-    if (!HF_KEY) {
-      return res.status(500).json({
-        error: "Higgsfield API key is not configured"
-      });
+    const { content_type } = req.body;
+
+    if (!["video/mp4", "video/quicktime", "image/jpeg",
+      "image/png", "image/webp"].includes(content_type)) {
+      return res.status(400).json({ error: "Unsupported file type" });
     }
 
-    const { video_url, image_urls, prompt, resolution } = req.body;
-
-    if (!video_url || !Array.isArray(image_urls) || image_urls.length === 0) {
-      return res.status(400).json({
-        error: "Video URL and reference image URLs are required"
-      });
-    }
-
-    const response = await fetch(
-      "https://api.higgsfield.ai/higgsfield/genjutsu/object-swap/v1.0",
+    const response = await hfRequest(
+      "/files/generate-upload-url",
       {
         method: "POST",
-        headers: {
-          "Authorization": `Key ${HF_KEY}`,
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content_type })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json(data);
+    }
+
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Submit video generation
+app.post("/api/generate", async (req, res) => {
+  try {
+    const { video_url, image_urls, prompt, resolution } = req.body;
+
+    if (!video_url || !Array.isArray(image_urls) ||
+        image_urls.length < 1 || image_urls.length > 8) {
+      return res.status(400).json({
+        error: "One video and 1-8 reference images are required"
+      });
+    }
+
+    const response = await hfRequest(
+      "/higgsfield/genjutsu/object-swap/v1.0",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           video_url,
           image_urls,
@@ -51,49 +82,34 @@ app.post("/api/generate", async (req, res) => {
       }
     );
 
-    const result = await response.json();
+    const data = await response.json();
 
     if (!response.ok) {
-      return res.status(response.status).json(result);
+      return res.status(response.status).json(data);
     }
 
-    res.json(result);
-
+    res.json(data);
   } catch (error) {
-    res.status(500).json({
-      error: "Video generation request failed",
-      details: error.message
-    });
+    res.status(500).json({ error: error.message });
   }
 });
 
+// Check generation progress
 app.get("/api/status/:id", async (req, res) => {
   try {
-    if (!HF_KEY) {
-      return res.status(500).json({
-        error: "Higgsfield API key is not configured"
-      });
-    }
+    const id = encodeURIComponent(req.params.id);
 
-    const response = await fetch(
-      `https://api.higgsfield.ai/requests/${encodeURIComponent(req.params.id)}/status`,
-      {
-        headers: {
-          "Authorization": `Key ${HF_KEY}`
-        }
-      }
+    const response = await hfRequest(
+      `/requests/${id}/status`
     );
 
-    const result = await response.json();
-    res.status(response.status).json(result);
-
+    const data = await response.json();
+    res.status(response.status).json(data);
   } catch (error) {
-    res.status(500).json({
-      error: error.message
-    });
+    res.status(500).json({ error: error.message });
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`MY AI VIDEO STUDIO running on port ${PORT}`);
+  console.log("MY AI VIDEO STUDIO running on " + PORT);
 });
