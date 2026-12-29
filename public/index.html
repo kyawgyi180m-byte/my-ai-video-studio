@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MY AI VIDEO STUDIO</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #101018;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      max-width: 520px;
+      margin: 30px auto;
+      background: #1b1b28;
+      border: 1px solid #343449;
+      border-radius: 18px;
+      padding: 22px;
+    }
+    h1 { text-align: center; font-size: 25px; }
+    .sub {
+      text-align: center;
+      color: #aaa;
+      margin-bottom: 25px;
+    }
+    label {
+      display: block;
+      margin: 18px 0 9px;
+      font-weight: bold;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: 1px solid #45455c;
+      background: #11111b;
+      color: white;
+    }
+    button {
+      width: 100%;
+      padding: 16px;
+      margin-top: 20px;
+      border: 0;
+      border-radius: 12px;
+      background: #875cff;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+    }
+    button:disabled { opacity: .5; }
+    #status {
+      margin-top: 18px;
+      color: #c6b5ff;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .note {
+      font-size: 12px;
+      color: #aaa;
+      line-height: 1.6;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>✨ MY AI VIDEO STUDIO</h1>
+    <p class="sub">AI Character Replacement Studio</p>
+
+    <label>1. Upload TikTok Video</label>
+    <input id="video" type="file" accept="video/*">
+
+    <label>2. Upload Your Reference Photo</label>
+    <input id="photo" type="file" accept="image/*" multiple>
+
+    <label>3. Description</label>
+    <textarea id="prompt" rows="3"
+      placeholder="Describe the character replacement..."></textarea>
+
+    <label>Video Resolution</label>
+    <select id="resolution">
+      <option value="720p">720p</option>
+    </select>
+
+    <button id="generate">GENERATE AI VIDEO</button>
+
+    <div id="status">
+      Video နှင့် ဓာတ်ပုံရွေးပြီး Generate လုပ်နိုင်ရန် စနစ်ပြင်ဆင်နေဆဲဖြစ်သည်။
+    </div>
+
+    <p class="note">
+      Note: Higgsfield API နှင့် Upload Storage ချိတ်ဆက်ပြီးမှ
+      Video Generate လုပ်နိုင်ပါမည်။ Generate လုပ်သည့်အခါ
+      API အသုံးပြုခ ကျသင့်နိုင်ပါသည်။
+    </p>
+  </main>
+
+  <script>
+    document.getElementById("generate").addEventListener("click", () => {
+      document.getElementById("status").textContent =
+        "Upload နှင့် Higgsfield API ချိတ်ဆက်မှု မပြီးသေးပါ။";
+    });
+  </script>
+</body>
+</html>
